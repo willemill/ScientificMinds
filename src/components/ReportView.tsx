@@ -145,23 +145,36 @@ function Section({
   );
 }
 
+const SOURCE_LABELS: Record<ReportSourceType, { name: string; icon: typeof ExternalLink; color: string }> = {
+  proprietary: { name: "Proprietary Database", icon: Lock, color: "text-warning" },
+  clinicaltrials: { name: "ClinicalTrials.gov", icon: ExternalLink, color: "text-primary" },
+  pubmed: { name: "PubMed", icon: ExternalLink, color: "text-success" },
+  openfda: { name: "openFDA (FAERS)", icon: AlertTriangle, color: "text-warning" },
+  europepmc: { name: "Europe PMC", icon: ExternalLink, color: "text-success" },
+  uniprot: { name: "UniProt", icon: Dna, color: "text-primary" },
+  chembl: { name: "ChEMBL", icon: FlaskConical, color: "text-primary" },
+  pubchem: { name: "PubChem", icon: FlaskConical, color: "text-primary" },
+  geo: { name: "GEO (NCBI)", icon: Microscope, color: "text-primary" },
+  gdc: { name: "GDC / TCGA", icon: Dna, color: "text-primary" },
+  depmap: { name: "DepMap", icon: Beaker, color: "text-warning" },
+  cellosaurus: { name: "Cellosaurus", icon: Beaker, color: "text-primary" },
+  impc: { name: "IMPC", icon: Microscope, color: "text-primary" },
+  mgi: { name: "MGI", icon: Microscope, color: "text-primary" },
+  pride: { name: "PRIDE", icon: Dna, color: "text-primary" },
+};
+const SOURCE_ORDER: ReportSourceType[] = [
+  "proprietary", "clinicaltrials", "pubmed", "openfda",
+  "uniprot", "gdc", "depmap", "chembl", "pubchem",
+  "geo", "pride", "impc", "mgi", "cellosaurus", "europepmc",
+];
+
 function SourceList({ sources }: { sources: ReportSource[] }) {
-  const grouped = {
-    proprietary: sources.filter((s) => s.type === "proprietary"),
-    clinicaltrials: sources.filter((s) => s.type === "clinicaltrials"),
-    pubmed: sources.filter((s) => s.type === "pubmed"),
-  };
-  const labels = {
-    proprietary: { name: "Proprietary Database", icon: Lock, color: "text-warning" },
-    clinicaltrials: { name: "ClinicalTrials.gov", icon: ExternalLink, color: "text-primary" },
-    pubmed: { name: "PubMed", icon: ExternalLink, color: "text-success" },
-  };
   return (
     <div className="space-y-5">
-      {(Object.keys(grouped) as Array<keyof typeof grouped>).map((k) => {
-        const list = grouped[k];
+      {SOURCE_ORDER.map((k) => {
+        const list = sources.filter((s) => s.type === k);
         if (list.length === 0) return null;
-        const { name, icon: Icon, color } = labels[k];
+        const { name, icon: Icon, color } = SOURCE_LABELS[k];
         return (
           <div key={k}>
             <div className="flex items-center gap-2 mb-2 text-xs uppercase tracking-wider text-muted-foreground">
