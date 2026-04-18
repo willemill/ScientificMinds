@@ -160,7 +160,7 @@ function HomePage() {
               </div>
               <h1 className="text-4xl font-bold tracking-tight">What target are you researching?</h1>
               <p className="mt-3 text-muted-foreground">
-                Synthesize successes, failures, mechanisms, and pitfalls from ClinicalTrials.gov, PubMed, and our proprietary database.
+                Synthesize clinical and preclinical signal across ClinicalTrials.gov, PubMed, openFDA, UniProt, ChEMBL, GEO, GDC/TCGA, DepMap, IMPC and more.
               </p>
             </div>
           )}
