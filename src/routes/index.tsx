@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useAuth } from "@/context/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/AppSidebar";
-import { ReportView, type ReportData, type ReportSource, type FundingData, type PreclinicalData } from "@/components/ReportView";
+import { ReportView, type ReportData, type ReportSource, type FundingData, type PreclinicalData, type SynopsisData } from "@/components/ReportView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +31,7 @@ function HomePage() {
   const [narrative, setNarrative] = useState("");
   const [funding, setFunding] = useState<FundingData | null>(null);
   const [preclinical, setPreclinical] = useState<PreclinicalData | null>(null);
+  const [synopsis, setSynopsis] = useState<SynopsisData | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -45,6 +46,7 @@ function HomePage() {
     setNarrative("");
     setFunding(null);
     setPreclinical(null);
+    setSynopsis(null);
     setSavedId(null);
   };
 
@@ -134,6 +136,8 @@ function HomePage() {
       setFunding(evt.funding);
     } else if (evt.type === "preclinical") {
       setPreclinical(evt.preclinical);
+    } else if (evt.type === "synopsis") {
+      setSynopsis(evt.synopsis);
     } else if (evt.type === "saved") {
       setSavedId(evt.id);
     } else if (evt.type === "error") {
@@ -235,7 +239,7 @@ function HomePage() {
                   </Button>
                 )}
               </div>
-              <ReportView report={report} sources={sources} narrative={narrative} funding={funding} preclinical={preclinical} />
+              <ReportView report={report} sources={sources} narrative={narrative} funding={funding} preclinical={preclinical} synopsis={synopsis} target={target} />ipt
             </div>
           )}
         </div>
