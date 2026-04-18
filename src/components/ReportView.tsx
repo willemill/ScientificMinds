@@ -2,16 +2,59 @@ import ReactMarkdown from "react-markdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp } from "lucide-react";
+import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles } from "lucide-react";
+
+export type ReportSourceType =
+  | "clinicaltrials"
+  | "pubmed"
+  | "proprietary"
+  | "europepmc"
+  | "openfda"
+  | "uniprot"
+  | "chembl"
+  | "pubchem"
+  | "geo"
+  | "gdc"
+  | "depmap"
+  | "cellosaurus"
+  | "impc"
+  | "mgi"
+  | "pride";
 
 export interface ReportSource {
   id: number;
-  type: "clinicaltrials" | "pubmed" | "proprietary";
+  type: ReportSourceType;
   title: string;
   url?: string;
   identifier: string;
   snippet?: string;
 }
+
+export interface PreclinicalDirection {
+  title: string;
+  rationale: string;
+  maturity?: string;
+  citations: number[];
+}
+export interface PreclinicalModel {
+  name: string;
+  kind: string;
+  note?: string;
+  citations: number[];
+}
+export interface PreclinicalData {
+  directions: PreclinicalDirection[];
+  biology: { point: string; citations: number[] }[];
+  models: PreclinicalModel[];
+  chemistry: { point: string; citations: number[] }[];
+  summary?: string;
+}
+
+const PRECLINICAL_TYPES: ReportSourceType[] = [
+  "europepmc", "uniprot", "chembl", "pubchem", "geo", "gdc",
+  "depmap", "cellosaurus", "impc", "mgi", "pride",
+];
+export const isPreclinicalSource = (t: ReportSourceType) => PRECLINICAL_TYPES.includes(t);
 
 export interface ReportData {
   successes: { point: string; citations: number[] }[];
