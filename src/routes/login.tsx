@@ -40,7 +40,7 @@ function LoginPage() {
             <FlaskConical className="h-6 w-6" />
           </div>
           <CardTitle className="text-2xl">Welcome back</CardTitle>
-          <CardDescription>Sign in to Clinical Minds to continue your research</CardDescription>
+          <CardDescription>Sign in to ScientificMinds to continue your research</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
