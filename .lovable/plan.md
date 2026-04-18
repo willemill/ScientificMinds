@@ -1,64 +1,37 @@
 
-## AI Assistant Tab — Per-Report Scientific Chatbot
+## Logo + Subscriber-Gated Forum Link
 
-A new **Assistant** tab at the end of the tab stack. Each report gets its own conversation, scoped to that target's collected data, and deleted automatically when the report is deleted.
+### 1. Logo — inline SVG "neural node" mark
+Create `src/components/Logo.tsx` — a self-contained SVG component representing connected neural/molecular nodes:
+- Three nodes arranged in a triangle, connected by lines, with a pulsing center node
+- Uses `currentColor` for strokes/fills so it inherits theme colors (works on light/dark and on the primary-colored sidebar tile)
+- Props: `className`, `size` (defaults to 16)
+- Wordmark stays as text next to it ("ScientificMinds" / "Trial Intelligence")
 
-### Scope guardrails (system prompt)
-The bot will only discuss:
-- The specific drug target in the report
-- Scientific directions and mechanism hypotheses
-- Preclinical models and assay design
-- Translational strategy and trial pipeline planning (Phase 1 design, biomarkers, endpoints)
+Drop-in replacement for the `<FlaskConical />` usage in:
+- `src/components/AppSidebar.tsx` (sidebar header tile)
+- `src/routes/login.tsx` and `src/routes/signup.tsx` (auth page brand mark)
+- `src/routes/__root.tsx` (browser favicon-style head, if currently using FlaskConical)
 
-It will politely refuse off-topic requests, other targets, general chat, and individual medical advice.
+### 2. Subscriber role infrastructure (database)
+New migration following the project's role pattern:
+- **enum** `app_role`: `'admin' | 'subscriber'`
+- **table** `user_roles`: `id`, `user_id` (FK auth.users, cascade), `role app_role`, `created_at`, unique `(user_id, role)`
+- **RLS** on `user_roles`: users can `SELECT` their own rows; no insert/update/delete from client (managed by admin via SQL or future webhook)
+- **security-definer function** `public.has_role(_user_id uuid, _role app_role) returns boolean` — used by RLS and by the client to check membership
+- **Seed**: grant `'subscriber'` (and keep `'admin'`) to the existing admin account so the forum link is immediately visible for testing
 
-### Architecture
+### 3. Forum link in sidebar — gated
+Update `src/components/AppSidebar.tsx`:
+- On mount, call `supabase.rpc('has_role', { _user_id: user.id, _role: 'subscriber' })` and store the boolean
+- If `true`, render a new "Community Forum" link (lucide `Users` icon) below the "New query" button, opening `https://discord.gg/scientificminds` (placeholder constant `FORUM_URL` at top of file — easy to swap) in a new tab with `rel="noopener noreferrer"`
+- If `false`, render a muted, locked-looking row showing "Community Forum · Subscribers only" with a lock icon and no href (tooltip explains upgrade)
 
-```text
-[Assistant tab UI] --POST /api/chat--> [Server route]
-                                         |
-                                         |-- verify JWT, load query row (user-owned)
-                                         |-- load prior chat_messages for queryId
-                                         |-- build system prompt (target + synopsis +
-                                         |   preclinical + funding + top sources)
-                                         |-- stream Lovable AI Gateway (Gemini)
-                                         |-- persist user msg + assistant msg
-                                         v
-                                    [chat_messages table]
-                                    FK queries(id) ON DELETE CASCADE
-```
+### 4. Files touched
+- **Created**: `src/components/Logo.tsx`, one new Supabase migration (enum + table + RLS + `has_role` function + seed)
+- **Updated**: `src/components/AppSidebar.tsx`, `src/routes/login.tsx`, `src/routes/signup.tsx`, `src/routes/__root.tsx`
 
-### Database (migration)
-- `chat_messages`: `id`, `query_id` (FK → queries, **ON DELETE CASCADE**), `user_id`, `role` ('user'|'assistant'), `content`, `created_at`
-- RLS: users can select/insert/delete their own rows
-- Cascade ensures conversation is wiped when report is deleted (already wired in `report.$id.tsx` delete handler)
-
-### Backend — `src/routes/api.chat.ts`
-- POST, JWT auth via existing Supabase middleware pattern
-- Loads query, verifies ownership, builds compact context from `synopsis` + `narrative` excerpt + top citations + `preclinical` + `funding`
-- Streams via Lovable AI Gateway (`google/gemini-3-flash-preview`) using same SSE pattern as `api.agent.ts`
-- Handles 429 / 402 with toast-friendly errors
-
-### Frontend — `ChatView` in `ReportView.tsx`
-- New tab at the end with `MessageCircle` icon
-- Loads prior messages on mount via supabase client
-- Markdown bubbles (react-markdown already installed), streaming token-by-token
-- Suggested starter prompts: *"What's the most promising preclinical direction?"*, *"Outline a Phase 1 trial"*, *"What biomarkers should we track?"*
-- On `/` (unsaved live report): show "Save the report to start a conversation" until `savedId` exists
-- On `/report/$id`: fully active
-
-### Wiring
-- `ReportView` gains optional `queryId` prop
-- `index.tsx` passes `savedId`; `report.$id.tsx` passes route `id`
-
-### Paywall question
-You asked whether the chatbot should sit behind an additional paywall on top of the base subscription. I recommend **build it now, gate it later**:
-- Ships value to all subscribers immediately
-- Avoids adding Stripe/Paddle entitlement plumbing in this turn (significant scope)
-- A `has_chat_access` check is a small follow-up once subscription tiers exist — the UI can show a locked state with an upgrade CTA without touching the backend
-
-If you'd prefer to gate it from day one, say so and I'll add a feature-flag check now (returns `403` from `/api/chat` and a locked-tab UI) so the wiring is ready when payments are added.
-
-### Out of scope this turn
-- Actual subscription/payment provider (Stripe/Paddle)
-- Conversation export, multi-conversation per report, sharing
+### Out of scope
+- Auto-granting `subscriber` on payment (will plug in once Stripe/Paddle is enabled)
+- Building an in-app forum
+- Logo PNG export / favicon regeneration (the inline SVG covers in-app use; favicon swap can follow)
