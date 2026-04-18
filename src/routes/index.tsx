@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useAuth } from "@/context/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/AppSidebar";
-import { ReportView, type ReportData, type ReportSource, type FundingData } from "@/components/ReportView";
+import { ReportView, type ReportData, type ReportSource, type FundingData, type PreclinicalData } from "@/components/ReportView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,6 +30,7 @@ function HomePage() {
   const [sources, setSources] = useState<ReportSource[]>([]);
   const [narrative, setNarrative] = useState("");
   const [funding, setFunding] = useState<FundingData | null>(null);
+  const [preclinical, setPreclinical] = useState<PreclinicalData | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -43,6 +44,7 @@ function HomePage() {
     setSources([]);
     setNarrative("");
     setFunding(null);
+    setPreclinical(null);
     setSavedId(null);
   };
 
@@ -130,6 +132,8 @@ function HomePage() {
       setNarrative((n) => n + evt.delta);
     } else if (evt.type === "funding") {
       setFunding(evt.funding);
+    } else if (evt.type === "preclinical") {
+      setPreclinical(evt.preclinical);
     } else if (evt.type === "saved") {
       setSavedId(evt.id);
     } else if (evt.type === "error") {
@@ -156,7 +160,7 @@ function HomePage() {
               </div>
               <h1 className="text-4xl font-bold tracking-tight">What target are you researching?</h1>
               <p className="mt-3 text-muted-foreground">
-                Synthesize successes, failures, mechanisms, and pitfalls from ClinicalTrials.gov, PubMed, and our proprietary database.
+                Synthesize clinical and preclinical signal across ClinicalTrials.gov, PubMed, openFDA, UniProt, ChEMBL, GEO, GDC/TCGA, DepMap, IMPC and more.
               </p>
             </div>
           )}
@@ -231,7 +235,7 @@ function HomePage() {
                   </Button>
                 )}
               </div>
-              <ReportView report={report} sources={sources} narrative={narrative} funding={funding} />
+              <ReportView report={report} sources={sources} narrative={narrative} funding={funding} preclinical={preclinical} />
             </div>
           )}
         </div>

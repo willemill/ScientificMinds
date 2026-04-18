@@ -2,16 +2,59 @@ import ReactMarkdown from "react-markdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp } from "lucide-react";
+import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles } from "lucide-react";
+
+export type ReportSourceType =
+  | "clinicaltrials"
+  | "pubmed"
+  | "proprietary"
+  | "europepmc"
+  | "openfda"
+  | "uniprot"
+  | "chembl"
+  | "pubchem"
+  | "geo"
+  | "gdc"
+  | "depmap"
+  | "cellosaurus"
+  | "impc"
+  | "mgi"
+  | "pride";
 
 export interface ReportSource {
   id: number;
-  type: "clinicaltrials" | "pubmed" | "proprietary";
+  type: ReportSourceType;
   title: string;
   url?: string;
   identifier: string;
   snippet?: string;
 }
+
+export interface PreclinicalDirection {
+  title: string;
+  rationale: string;
+  maturity?: string;
+  citations: number[];
+}
+export interface PreclinicalModel {
+  name: string;
+  kind: string;
+  note?: string;
+  citations: number[];
+}
+export interface PreclinicalData {
+  directions: PreclinicalDirection[];
+  biology: { point: string; citations: number[] }[];
+  models: PreclinicalModel[];
+  chemistry: { point: string; citations: number[] }[];
+  summary?: string;
+}
+
+const PRECLINICAL_TYPES: ReportSourceType[] = [
+  "europepmc", "uniprot", "chembl", "pubchem", "geo", "gdc",
+  "depmap", "cellosaurus", "impc", "mgi", "pride",
+];
+export const isPreclinicalSource = (t: ReportSourceType) => PRECLINICAL_TYPES.includes(t);
 
 export interface ReportData {
   successes: { point: string; citations: number[] }[];
@@ -102,23 +145,36 @@ function Section({
   );
 }
 
+const SOURCE_LABELS: Record<ReportSourceType, { name: string; icon: typeof ExternalLink; color: string }> = {
+  proprietary: { name: "Proprietary Database", icon: Lock, color: "text-warning" },
+  clinicaltrials: { name: "ClinicalTrials.gov", icon: ExternalLink, color: "text-primary" },
+  pubmed: { name: "PubMed", icon: ExternalLink, color: "text-success" },
+  openfda: { name: "openFDA (FAERS)", icon: AlertTriangle, color: "text-warning" },
+  europepmc: { name: "Europe PMC", icon: ExternalLink, color: "text-success" },
+  uniprot: { name: "UniProt", icon: Dna, color: "text-primary" },
+  chembl: { name: "ChEMBL", icon: FlaskConical, color: "text-primary" },
+  pubchem: { name: "PubChem", icon: FlaskConical, color: "text-primary" },
+  geo: { name: "GEO (NCBI)", icon: Microscope, color: "text-primary" },
+  gdc: { name: "GDC / TCGA", icon: Dna, color: "text-primary" },
+  depmap: { name: "DepMap", icon: Beaker, color: "text-warning" },
+  cellosaurus: { name: "Cellosaurus", icon: Beaker, color: "text-primary" },
+  impc: { name: "IMPC", icon: Microscope, color: "text-primary" },
+  mgi: { name: "MGI", icon: Microscope, color: "text-primary" },
+  pride: { name: "PRIDE", icon: Dna, color: "text-primary" },
+};
+const SOURCE_ORDER: ReportSourceType[] = [
+  "proprietary", "clinicaltrials", "pubmed", "openfda",
+  "uniprot", "gdc", "depmap", "chembl", "pubchem",
+  "geo", "pride", "impc", "mgi", "cellosaurus", "europepmc",
+];
+
 function SourceList({ sources }: { sources: ReportSource[] }) {
-  const grouped = {
-    proprietary: sources.filter((s) => s.type === "proprietary"),
-    clinicaltrials: sources.filter((s) => s.type === "clinicaltrials"),
-    pubmed: sources.filter((s) => s.type === "pubmed"),
-  };
-  const labels = {
-    proprietary: { name: "Proprietary Database", icon: Lock, color: "text-warning" },
-    clinicaltrials: { name: "ClinicalTrials.gov", icon: ExternalLink, color: "text-primary" },
-    pubmed: { name: "PubMed", icon: ExternalLink, color: "text-success" },
-  };
   return (
     <div className="space-y-5">
-      {(Object.keys(grouped) as Array<keyof typeof grouped>).map((k) => {
-        const list = grouped[k];
+      {SOURCE_ORDER.map((k) => {
+        const list = sources.filter((s) => s.type === k);
         if (list.length === 0) return null;
-        const { name, icon: Icon, color } = labels[k];
+        const { name, icon: Icon, color } = SOURCE_LABELS[k];
         return (
           <div key={k}>
             <div className="flex items-center gap-2 mb-2 text-xs uppercase tracking-wider text-muted-foreground">
@@ -301,22 +357,133 @@ function FundingView({ funding, sources }: { funding: FundingData; sources: Repo
   );
 }
 
+function PreclinicalView({ preclinical, sources }: { preclinical: PreclinicalData; sources: ReportSource[] }) {
+  const directions = preclinical?.directions ?? [];
+  const biology = preclinical?.biology ?? [];
+  const models = preclinical?.models ?? [];
+  const chemistry = preclinical?.chemistry ?? [];
+  const preclinicalSources = sources.filter((s) => isPreclinicalSource(s.type));
+
+  if (directions.length === 0 && biology.length === 0 && models.length === 0 && chemistry.length === 0) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <p className="text-sm text-muted-foreground">Preclinical synthesis is being generated…</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const maturityColor: Record<string, string> = {
+    "hypothesis": "bg-muted text-muted-foreground",
+    "early preclinical": "bg-primary/10 text-primary",
+    "advanced preclinical": "bg-success/15 text-success",
+    "IND-enabling": "bg-warning/15 text-warning",
+  };
+
+  return (
+    <div className="space-y-6">
+      {preclinical.summary && (
+        <Card>
+          <CardContent className="pt-6 text-sm text-muted-foreground leading-relaxed">{preclinical.summary}</CardContent>
+        </Card>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Directions</div><div className="text-2xl font-bold mt-1">{directions.length}</div></CardContent></Card>
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Biology insights</div><div className="text-2xl font-bold mt-1">{biology.length}</div></CardContent></Card>
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Models</div><div className="text-2xl font-bold mt-1">{models.length}</div></CardContent></Card>
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Chemistry notes</div><div className="text-2xl font-bold mt-1">{chemistry.length}</div></CardContent></Card>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sparkles className="h-4 w-4 text-primary" />
+            Emerging directions
+            <Badge variant="secondary" className="ml-auto">{directions.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-3">
+          {directions.map((d, i) => (
+            <div key={i} className="border rounded-md p-3 bg-card">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="font-medium leading-snug flex-1 min-w-0">{d.title}</div>
+                {d.maturity && (
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full capitalize ${maturityColor[d.maturity.toLowerCase()] ?? "bg-muted text-muted-foreground"}`}>
+                    {d.maturity}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{d.rationale}</p>
+              <div className="mt-2"><CitationChips ids={d.citations} sources={sources} /></div>
+            </div>
+          ))}
+          {directions.length === 0 && <p className="text-sm text-muted-foreground">No emerging directions identified.</p>}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Section title="Target biology" icon={Dna} color="text-primary" items={biology} sources={sources} />
+        <Section title="Chemistry & tractability" icon={FlaskConical} color="text-primary" items={chemistry} sources={sources} />
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Microscope className="h-4 w-4 text-primary" />
+            Recommended preclinical models
+            <Badge variant="secondary" className="ml-auto">{models.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-2">
+          {models.map((m, i) => (
+            <div key={i} className="border rounded-md p-3 bg-card">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <div className="font-medium leading-snug flex items-center gap-2 flex-wrap">
+                    {m.name}
+                    <Badge variant="outline" className="text-[10px] font-normal capitalize">{m.kind}</Badge>
+                  </div>
+                  {m.note && <div className="text-xs text-muted-foreground mt-1">{m.note}</div>}
+                </div>
+                <CitationChips ids={m.citations} sources={sources} />
+              </div>
+            </div>
+          ))}
+          {models.length === 0 && <p className="text-sm text-muted-foreground">No specific models recommended yet.</p>}
+        </CardContent>
+      </Card>
+
+      {preclinicalSources.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Preclinical sources</h3>
+          <SourceList sources={preclinicalSources} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ReportView({
   report,
   sources,
   narrative,
   funding,
+  preclinical,
 }: {
   report: ReportData;
   sources: ReportSource[];
   narrative: string;
   funding?: FundingData | null;
+  preclinical?: PreclinicalData | null;
 }) {
   return (
     <Tabs defaultValue="structured" className="w-full">
-      <TabsList>
+      <TabsList className="flex-wrap h-auto">
         <TabsTrigger value="structured">Structured</TabsTrigger>
         <TabsTrigger value="narrative">Narrative</TabsTrigger>
+        <TabsTrigger value="preclinical">Preclinical</TabsTrigger>
         <TabsTrigger value="funding">Funding & Players</TabsTrigger>
       </TabsList>
 
@@ -349,6 +516,10 @@ export function ReportView({
             <SourceList sources={sources} />
           </div>
         </div>
+      </TabsContent>
+
+      <TabsContent value="preclinical" className="mt-4">
+        <PreclinicalView preclinical={preclinical ?? { directions: [], biology: [], models: [], chemistry: [], summary: "" }} sources={sources} />
       </TabsContent>
 
       <TabsContent value="funding" className="mt-4">
