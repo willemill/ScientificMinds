@@ -475,52 +475,147 @@ function PreclinicalView({ preclinical, sources }: { preclinical: PreclinicalDat
   );
 }
 
+function SynopsisView({
+  synopsis,
+  sources,
+  target,
+}: {
+  synopsis: SynopsisData;
+  sources: ReportSource[];
+  target: string;
+}) {
+  const sections: { key: keyof SynopsisData; title: string; icon: typeof Activity; color: string }[] = [
+    { key: "target_biology", title: "Target Biology Summary", icon: Dna, color: "text-primary" },
+    { key: "preclinical_landscape", title: "Preclinical Landscape", icon: FlaskConical, color: "text-primary" },
+    { key: "animal_models", title: "Animal Model Outcomes", icon: Mouse, color: "text-primary" },
+    { key: "clinical_history", title: "Clinical Trial History", icon: Stethoscope, color: "text-success" },
+    { key: "failure_patterns", title: "Failure Pattern Analysis", icon: AlertOctagon, color: "text-destructive" },
+    { key: "white_space", title: "White Space Map", icon: Compass, color: "text-warning" },
+  ];
+
+  const hasContent = sections.some((s) => (synopsis?.[s.key] ?? "").trim().length > 0);
+
+  if (!hasContent) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <p className="text-sm text-muted-foreground">Executive synopsis is being generated…</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4 print:space-y-3" id="synopsis-printable">
+      <div className="flex items-center justify-between gap-4 print:hidden">
+        <div className="text-sm text-muted-foreground">
+          A six-section executive overview that introduces every later tab. Use the print button to export as PDF.
+        </div>
+        <Button onClick={() => window.print()} size="sm" variant="outline" className="gap-2">
+          <Printer className="h-4 w-4" /> Print / Save PDF
+        </Button>
+      </div>
+
+      <div className="hidden print:block mb-4">
+        <h1 className="text-2xl font-bold">Clinical Minds — Executive Synopsis</h1>
+        <p className="text-sm text-muted-foreground">Target: <span className="font-mono">{target}</span></p>
+      </div>
+
+      {sections.map(({ key, title, icon: Icon, color }) => {
+        const text = (synopsis?.[key] ?? "").trim();
+        return (
+          <Card key={key} className="print:break-inside-avoid print:shadow-none print:border">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Icon className={`h-4 w-4 ${color}`} />
+                {title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {text ? (
+                <div className="prose-research max-w-none text-sm leading-relaxed">
+                  <NarrativeWithCitations text={text} sources={sources} />
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground italic">Not enough signal in the available sources to populate this section.</p>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+
+      <Card className="print:break-inside-avoid print:shadow-none print:border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">Sources referenced</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <ol className="text-xs space-y-1 columns-1 md:columns-2 print:columns-2">
+            {sources.map((s) => (
+              <li key={s.id} className="break-inside-avoid">
+                <span className="font-mono text-primary">[{s.id}]</span> {s.title} <span className="text-muted-foreground">— {s.identifier}</span>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export function ReportView({
   report,
   sources,
   narrative,
   funding,
   preclinical,
+  synopsis,
+  target,
 }: {
   report: ReportData;
   sources: ReportSource[];
   narrative: string;
   funding?: FundingData | null;
   preclinical?: PreclinicalData | null;
+  synopsis?: SynopsisData | null;
+  target: string;
 }) {
   return (
-    <Tabs defaultValue="structured" className="w-full">
-      <TabsList className="flex-wrap h-auto">
-        <TabsTrigger value="structured">Structured</TabsTrigger>
-        <TabsTrigger value="narrative">Narrative</TabsTrigger>
+    <Tabs defaultValue="synopsis" className="w-full">
+      <TabsList className="flex-wrap h-auto print:hidden">
+        <TabsTrigger value="synopsis">Synopsis</TabsTrigger>
+        <TabsTrigger value="clinical">Clinical</TabsTrigger>
         <TabsTrigger value="preclinical">Preclinical</TabsTrigger>
         <TabsTrigger value="funding">Funding & Players</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="structured" className="mt-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Section title="Successes" icon={CheckCircle2} color="text-success" items={report.successes} sources={sources} />
-          <Section title="Failures" icon={XCircle} color="text-destructive" items={report.failures} sources={sources} />
-          <Section title="Reasoning" icon={Lightbulb} color="text-primary" items={report.reasoning} sources={sources} />
-          <Section title="Pitfalls" icon={AlertTriangle} color="text-warning" items={report.pitfalls} sources={sources} />
-        </div>
-        <div className="mt-6">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Sources</h3>
-          <SourceList sources={sources} />
-        </div>
+      <TabsContent value="synopsis" className="mt-4">
+        <SynopsisView
+          synopsis={synopsis ?? { target_biology: "", preclinical_landscape: "", animal_models: "", clinical_history: "", failure_patterns: "", white_space: "" }}
+          sources={sources}
+          target={target}
+        />
       </TabsContent>
 
-      <TabsContent value="narrative" className="mt-4">
+      <TabsContent value="clinical" className="mt-4">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <Card>
-            <CardContent className="pt-6">
-              {narrative ? (
-                <NarrativeWithCitations text={narrative} sources={sources} />
-              ) : (
-                <p className="text-sm text-muted-foreground">Narrative is being generated…</p>
-              )}
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            <Card>
+              <CardContent className="pt-6">
+                {narrative ? (
+                  <NarrativeWithCitations text={narrative} sources={sources} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">Clinical briefing is being generated…</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <Section title="Successes" icon={CheckCircle2} color="text-success" items={report.successes} sources={sources} />
+              <Section title="Failures" icon={XCircle} color="text-destructive" items={report.failures} sources={sources} />
+              <Section title="Reasoning" icon={Lightbulb} color="text-primary" items={report.reasoning} sources={sources} />
+              <Section title="Pitfalls" icon={AlertTriangle} color="text-warning" items={report.pitfalls} sources={sources} />
+            </div>
+          </div>
           <div className="lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-auto">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Sources</h3>
             <SourceList sources={sources} />
