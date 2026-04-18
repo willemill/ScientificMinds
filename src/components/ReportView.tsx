@@ -519,7 +519,7 @@ function SynopsisView({
       </div>
 
       <div className="hidden print:block mb-4">
-        <h1 className="text-2xl font-bold">Clinical Minds — Executive Synopsis</h1>
+        <h1 className="text-2xl font-bold">ScientificMinds — Executive Synopsis</h1>
         <p className="text-sm text-muted-foreground">Target: <span className="font-mono">{target}</span></p>
       </div>
 

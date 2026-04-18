@@ -40,7 +40,7 @@ export function AppSidebar({ activeId, onNew }: { activeId?: string; onNew?: () 
             <FlaskConical className="h-4 w-4" />
           </div>
           <div>
-            <div className="font-semibold text-sm tracking-tight">Clinical Minds</div>
+            <div className="font-semibold text-sm tracking-tight">ScientificMinds</div>
             <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Trial Intelligence</div>
           </div>
         </Link>
