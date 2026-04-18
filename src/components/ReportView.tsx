@@ -751,10 +751,15 @@ export function ReportView({
     <Tabs defaultValue="synopsis" className="w-full">
       <TabsList className="flex-wrap h-auto print:hidden">
         <TabsTrigger value="synopsis">Synopsis</TabsTrigger>
+        <TabsTrigger value="visuals">Visuals</TabsTrigger>
         <TabsTrigger value="clinical">Clinical</TabsTrigger>
         <TabsTrigger value="preclinical">Preclinical</TabsTrigger>
         <TabsTrigger value="funding">Funding & Players</TabsTrigger>
       </TabsList>
+
+      <TabsContent value="visuals" className="mt-4">
+        <VisualsView sources={sources} />
+      </TabsContent>
 
       <TabsContent value="synopsis" className="mt-4">
         <SynopsisView
