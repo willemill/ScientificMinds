@@ -49,6 +49,45 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          payload: Json | null
+          query_id: string | null
+          read_at: string | null
+          source: string
+          summary: string | null
+          target: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          payload?: Json | null
+          query_id?: string | null
+          read_at?: string | null
+          source: string
+          summary?: string | null
+          target: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: Json | null
+          query_id?: string | null
+          read_at?: string | null
+          source?: string
+          summary?: string | null
+          target?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -172,6 +211,36 @@ export type Database = {
         }
         Relationships: []
       }
+      target_snapshots: {
+        Row: {
+          content_hash: string
+          id: string
+          item_count: number
+          last_checked_at: string
+          last_payload: Json | null
+          source: string
+          target: string
+        }
+        Insert: {
+          content_hash: string
+          id?: string
+          item_count?: number
+          last_checked_at?: string
+          last_payload?: Json | null
+          source: string
+          target: string
+        }
+        Update: {
+          content_hash?: string
+          id?: string
+          item_count?: number
+          last_checked_at?: string
+          last_payload?: Json | null
+          source?: string
+          target?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -189,6 +258,33 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      watched_targets: {
+        Row: {
+          created_at: string
+          email_digest: boolean
+          id: string
+          query_id: string | null
+          target: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_digest?: boolean
+          id?: string
+          query_id?: string | null
+          target: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_digest?: boolean
+          id?: string
+          query_id?: string | null
+          target?: string
           user_id?: string
         }
         Relationships: []

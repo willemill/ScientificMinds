@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Plus, LogOut, History, Users, Lock } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { NotificationBell } from "@/components/NotificationBell";
 import { formatDistanceToNow } from "@/lib/format-time";
 
 const FORUM_URL = "https://discord.gg/scientificminds";
@@ -72,6 +73,8 @@ export function AppSidebar({ activeId, onNew }: { activeId?: string; onNew?: () 
             <Plus className="h-4 w-4" /> New query
           </Link>
         </Button>
+
+        <NotificationBell />
 
         {isSubscriber ? (
           <Button
