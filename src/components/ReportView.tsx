@@ -2,7 +2,7 @@ import ReactMarkdown from "react-markdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock } from "lucide-react";
+import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp } from "lucide-react";
 
 export interface ReportSource {
   id: number;
