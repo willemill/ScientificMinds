@@ -169,20 +169,155 @@ function NarrativeWithCitations({ text, sources }: { text: string; sources: Repo
   );
 }
 
+function FundingView({ funding, sources }: { funding: FundingData; sources: ReportSource[] }) {
+  const companies = funding?.companies ?? [];
+  const investors = funding?.investors ?? [];
+  const fundedCompanies = companies.filter((c) => typeof c.funding_usd_millions === "number" && c.funding_usd_millions! > 0);
+  const totalFunding = fundedCompanies.reduce((s, c) => s + (c.funding_usd_millions ?? 0), 0);
+  const maxFunding = Math.max(1, ...fundedCompanies.map((c) => c.funding_usd_millions ?? 0));
+  const totalTrials = companies.reduce((s, c) => s + (c.trial_count ?? 0), 0);
+
+  if (companies.length === 0 && investors.length === 0) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <p className="text-sm text-muted-foreground">Funding & player breakdown is being generated…</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {funding.summary && (
+        <Card>
+          <CardContent className="pt-6 text-sm text-muted-foreground leading-relaxed">{funding.summary}</CardContent>
+        </Card>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Companies</div>
+            <div className="text-2xl font-bold mt-1">{companies.length}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Investors</div>
+            <div className="text-2xl font-bold mt-1">{investors.length}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Disclosed funding</div>
+            <div className="text-2xl font-bold mt-1">{totalFunding > 0 ? `$${totalFunding.toFixed(0)}M` : "—"}</div>
+            <div className="text-[11px] text-muted-foreground mt-0.5">{totalTrials} trials referenced</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Building2 className="h-4 w-4 text-primary" />
+            Companies & sponsors
+            <Badge variant="secondary" className="ml-auto">{companies.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-3">
+          {companies.map((c, i) => {
+            const pct = c.funding_usd_millions ? (c.funding_usd_millions / maxFunding) * 100 : 0;
+            return (
+              <div key={i} className="border rounded-md p-3 bg-card">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-medium leading-snug flex items-center gap-2 flex-wrap">
+                      {c.name}
+                      <Badge variant="outline" className="text-[10px] font-normal capitalize">{c.role}</Badge>
+                      {typeof c.trial_count === "number" && (
+                        <span className="text-[11px] text-muted-foreground">{c.trial_count} trial{c.trial_count === 1 ? "" : "s"}</span>
+                      )}
+                    </div>
+                    {c.note && <div className="text-xs text-muted-foreground mt-1">{c.note}</div>}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-mono font-semibold">
+                      {c.funding_usd_millions ? `$${c.funding_usd_millions}M` : <span className="text-muted-foreground font-normal">—</span>}
+                    </div>
+                    <CitationChips ids={c.citations} sources={sources} />
+                  </div>
+                </div>
+                {c.funding_usd_millions ? (
+                  <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-primary to-primary/60" style={{ width: `${pct}%` }} />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+          {companies.length === 0 && <p className="text-sm text-muted-foreground">No companies identified.</p>}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Banknote className="h-4 w-4 text-success" />
+            Investors & VC groups
+            <Badge variant="secondary" className="ml-auto">{investors.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-3">
+          {investors.map((v, i) => (
+            <div key={i} className="border rounded-md p-3 bg-card">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-medium leading-snug flex items-center gap-2 flex-wrap">
+                    {v.name}
+                    <Badge variant="outline" className="text-[10px] font-normal">{v.stage}</Badge>
+                  </div>
+                  {v.backed_companies && v.backed_companies.length > 0 && (
+                    <div className="text-xs text-muted-foreground mt-1">
+                      <TrendingUp className="inline h-3 w-3 mr-1" />
+                      Backs: {v.backed_companies.join(", ")}
+                    </div>
+                  )}
+                  {v.note && <div className="text-xs text-muted-foreground mt-1">{v.note}</div>}
+                </div>
+                <div className="text-right shrink-0">
+                  {typeof v.amount_usd_millions === "number" && (
+                    <div className="text-sm font-mono font-semibold">${v.amount_usd_millions}M</div>
+                  )}
+                  <CitationChips ids={v.citations} sources={sources} />
+                </div>
+              </div>
+            </div>
+          ))}
+          {investors.length === 0 && <p className="text-sm text-muted-foreground">No investors identified from the available sources.</p>}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export function ReportView({
   report,
   sources,
   narrative,
+  funding,
 }: {
   report: ReportData;
   sources: ReportSource[];
   narrative: string;
+  funding?: FundingData | null;
 }) {
   return (
     <Tabs defaultValue="structured" className="w-full">
       <TabsList>
         <TabsTrigger value="structured">Structured</TabsTrigger>
         <TabsTrigger value="narrative">Narrative</TabsTrigger>
+        <TabsTrigger value="funding">Funding & Players</TabsTrigger>
       </TabsList>
 
       <TabsContent value="structured" className="mt-4">
@@ -214,6 +349,10 @@ export function ReportView({
             <SourceList sources={sources} />
           </div>
         </div>
+      </TabsContent>
+
+      <TabsContent value="funding" className="mt-4">
+        <FundingView funding={funding ?? { companies: [], investors: [], summary: "" }} sources={sources} />
       </TabsContent>
     </Tabs>
   );
