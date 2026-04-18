@@ -20,6 +20,30 @@ export interface ReportData {
   pitfalls: { point: string; citations: number[] }[];
 }
 
+export interface FundingCompany {
+  name: string;
+  role: string;
+  trial_count?: number;
+  funding_usd_millions?: number;
+  note?: string;
+  citations: number[];
+}
+
+export interface FundingInvestor {
+  name: string;
+  stage: string;
+  backed_companies?: string[];
+  amount_usd_millions?: number;
+  note?: string;
+  citations: number[];
+}
+
+export interface FundingData {
+  companies: FundingCompany[];
+  investors: FundingInvestor[];
+  summary?: string;
+}
+
 function CitationChips({ ids, sources }: { ids: number[]; sources: ReportSource[] }) {
   return (
     <span className="inline-flex flex-wrap gap-1 ml-1 align-middle">
