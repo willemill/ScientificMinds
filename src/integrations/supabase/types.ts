@@ -14,7 +14,120 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      proprietary_trials: {
+        Row: {
+          biomarker_context: string | null
+          created_at: string
+          drug_name: string
+          id: string
+          indication: string | null
+          internal_commentary: string | null
+          internal_failure_analysis: string | null
+          internal_id: string
+          mechanism_notes: string | null
+          off_target_effects: string | null
+          outcome: string | null
+          phase: string | null
+          status: string | null
+          target: string
+          year: number | null
+        }
+        Insert: {
+          biomarker_context?: string | null
+          created_at?: string
+          drug_name: string
+          id?: string
+          indication?: string | null
+          internal_commentary?: string | null
+          internal_failure_analysis?: string | null
+          internal_id: string
+          mechanism_notes?: string | null
+          off_target_effects?: string | null
+          outcome?: string | null
+          phase?: string | null
+          status?: string | null
+          target: string
+          year?: number | null
+        }
+        Update: {
+          biomarker_context?: string | null
+          created_at?: string
+          drug_name?: string
+          id?: string
+          indication?: string | null
+          internal_commentary?: string | null
+          internal_failure_analysis?: string | null
+          internal_id?: string
+          mechanism_notes?: string | null
+          off_target_effects?: string | null
+          outcome?: string | null
+          phase?: string | null
+          status?: string | null
+          target?: string
+          year?: number | null
+        }
+        Relationships: []
+      }
+      queries: {
+        Row: {
+          created_at: string
+          id: string
+          narrative: string | null
+          query_text: string
+          report: Json | null
+          sources: Json | null
+          target: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          narrative?: string | null
+          query_text: string
+          report?: Json | null
+          sources?: Json | null
+          target: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          narrative?: string | null
+          query_text?: string
+          report?: Json | null
+          sources?: Json | null
+          target?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
