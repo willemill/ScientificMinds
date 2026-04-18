@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useAuth } from "@/context/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/AppSidebar";
-import { ReportView, type ReportData, type ReportSource } from "@/components/ReportView";
+import { ReportView, type ReportData, type ReportSource, type FundingData } from "@/components/ReportView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,6 +29,7 @@ function HomePage() {
   const [report, setReport] = useState<ReportData | null>(null);
   const [sources, setSources] = useState<ReportSource[]>([]);
   const [narrative, setNarrative] = useState("");
+  const [funding, setFunding] = useState<FundingData | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -41,6 +42,7 @@ function HomePage() {
     setReport(null);
     setSources([]);
     setNarrative("");
+    setFunding(null);
     setSavedId(null);
   };
 
@@ -126,6 +128,8 @@ function HomePage() {
       setSources(evt.sources);
     } else if (evt.type === "narrative_delta") {
       setNarrative((n) => n + evt.delta);
+    } else if (evt.type === "funding") {
+      setFunding(evt.funding);
     } else if (evt.type === "saved") {
       setSavedId(evt.id);
     } else if (evt.type === "error") {
@@ -227,7 +231,7 @@ function HomePage() {
                   </Button>
                 )}
               </div>
-              <ReportView report={report} sources={sources} narrative={narrative} />
+              <ReportView report={report} sources={sources} narrative={narrative} funding={funding} />
             </div>
           )}
         </div>
