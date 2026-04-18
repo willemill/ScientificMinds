@@ -4,8 +4,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/auth";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { FlaskConical, Plus, LogOut, History } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Plus, LogOut, History, Users, Lock } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { formatDistanceToNow } from "@/lib/format-time";
+
+const FORUM_URL = "https://discord.gg/scientificminds";
 
 interface QueryRow {
   id: string;
@@ -16,6 +25,7 @@ interface QueryRow {
 export function AppSidebar({ activeId, onNew }: { activeId?: string; onNew?: () => void }) {
   const { user, signOut } = useAuth();
   const [queries, setQueries] = useState<QueryRow[]>([]);
+  const [isSubscriber, setIsSubscriber] = useState(false);
   const location = useLocation();
 
   const load = async () => {
@@ -32,12 +42,22 @@ export function AppSidebar({ activeId, onNew }: { activeId?: string; onNew?: () 
     load();
   }, [user, location.pathname, activeId]);
 
+  useEffect(() => {
+    if (!user) {
+      setIsSubscriber(false);
+      return;
+    }
+    supabase
+      .rpc("has_role", { _user_id: user.id, _role: "subscriber" })
+      .then(({ data }) => setIsSubscriber(Boolean(data)));
+  }, [user]);
+
   return (
     <aside className="w-64 shrink-0 border-r bg-sidebar text-sidebar-foreground flex flex-col h-screen sticky top-0">
       <div className="p-4 border-b">
         <Link to="/" className="flex items-center gap-2 group">
           <div className="h-8 w-8 grid place-items-center rounded-lg bg-primary text-primary-foreground">
-            <FlaskConical className="h-4 w-4" />
+            <Logo size={18} />
           </div>
           <div>
             <div className="font-semibold text-sm tracking-tight">ScientificMinds</div>
@@ -46,12 +66,43 @@ export function AppSidebar({ activeId, onNew }: { activeId?: string; onNew?: () 
         </Link>
       </div>
 
-      <div className="p-3">
+      <div className="p-3 space-y-2">
         <Button asChild className="w-full justify-start gap-2" onClick={onNew}>
           <Link to="/">
             <Plus className="h-4 w-4" /> New query
           </Link>
         </Button>
+
+        {isSubscriber ? (
+          <Button
+            asChild
+            variant="outline"
+            className="w-full justify-start gap-2"
+          >
+            <a href={FORUM_URL} target="_blank" rel="noopener noreferrer">
+              <Users className="h-4 w-4" /> Community Forum
+            </a>
+          </Button>
+        ) : (
+          <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  role="button"
+                  aria-disabled="true"
+                  className="w-full flex items-center gap-2 px-3 h-9 rounded-md border border-dashed text-xs text-muted-foreground cursor-not-allowed select-none"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span className="truncate">Community Forum</span>
+                  <span className="ml-auto text-[10px] uppercase tracking-wider">Subs</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                Subscribers only — upgrade to access the community forum.
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
       </div>
 
       <div className="px-3 pb-2 flex items-center gap-1.5 text-xs text-muted-foreground uppercase tracking-wider">
