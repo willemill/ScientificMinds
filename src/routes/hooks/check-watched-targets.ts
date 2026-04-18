@@ -131,14 +131,14 @@ export const Route = createFileRoute("/hooks/check-watched-targets")({
 
             // Upsert snapshot
             await supabaseAdmin.from("target_snapshots").upsert(
-              {
+              [{
                 target,
                 source: sourceKey,
                 content_hash: hash,
                 item_count: itemCount,
-                last_payload: items.slice(0, 50) as unknown as Record<string, unknown>,
+                last_payload: items.slice(0, 50) as unknown as import("@/integrations/supabase/types").Json,
                 last_checked_at: new Date().toISOString(),
-              },
+              }],
               { onConflict: "target,source" },
             );
 
@@ -170,7 +170,7 @@ export const Route = createFileRoute("/hooks/check-watched-targets")({
               source: sourceKey,
               title: `${newItems.length} new ${label} update${newItems.length > 1 ? "s" : ""} for ${target}`,
               summary,
-              payload: newItems as unknown as Record<string, unknown>,
+              payload: newItems as unknown as import("@/integrations/supabase/types").Json,
               query_id: w.query_id,
             }));
 
