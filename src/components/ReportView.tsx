@@ -470,17 +470,20 @@ export function ReportView({
   sources,
   narrative,
   funding,
+  preclinical,
 }: {
   report: ReportData;
   sources: ReportSource[];
   narrative: string;
   funding?: FundingData | null;
+  preclinical?: PreclinicalData | null;
 }) {
   return (
     <Tabs defaultValue="structured" className="w-full">
-      <TabsList>
+      <TabsList className="flex-wrap h-auto">
         <TabsTrigger value="structured">Structured</TabsTrigger>
         <TabsTrigger value="narrative">Narrative</TabsTrigger>
+        <TabsTrigger value="preclinical">Preclinical</TabsTrigger>
         <TabsTrigger value="funding">Funding & Players</TabsTrigger>
       </TabsList>
 
@@ -513,6 +516,10 @@ export function ReportView({
             <SourceList sources={sources} />
           </div>
         </div>
+      </TabsContent>
+
+      <TabsContent value="preclinical" className="mt-4">
+        <PreclinicalView preclinical={preclinical ?? { directions: [], biology: [], models: [], chemistry: [], summary: "" }} sources={sources} />
       </TabsContent>
 
       <TabsContent value="funding" className="mt-4">
