@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles, Printer, Activity, Mouse, Stethoscope, AlertOctagon, Compass } from "lucide-react";
+import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles, Printer, Activity, Mouse, Stethoscope, AlertOctagon, Compass, BarChart3 } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis, Legend } from "recharts";
 
 export type ReportSourceType =
   | "clinicaltrials"
@@ -562,6 +563,173 @@ function SynopsisView({
   );
 }
 
+// ---------- Visuals ----------
+
+const PHASE_BUCKETS = ["Early Phase 1", "Phase 1", "Phase 1/2", "Phase 2", "Phase 2/3", "Phase 3", "Phase 4", "Other"];
+const ACTIVE_RAW = new Set([
+  "RECRUITING", "ACTIVE_NOT_RECRUITING", "NOT_YET_RECRUITING", "ENROLLING_BY_INVITATION", "ACTIVE",
+  "Recruiting", "Active, not recruiting", "Not yet recruiting", "Enrolling by invitation", "Active",
+]);
+
+function prettyStatus(raw: string): string {
+  if (!raw) return "Unknown";
+  return raw.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+function prettyPhase(raw: string): string {
+  if (!raw) return "Other";
+  const r = raw.toUpperCase().replace(/_/g, " ").trim();
+  if (r.includes("EARLY") && r.includes("1")) return "Early Phase 1";
+  if (r.includes("4")) return "Phase 4";
+  if (r.includes("2") && r.includes("3")) return "Phase 2/3";
+  if (r.includes("1") && r.includes("2")) return "Phase 1/2";
+  if (r.includes("3")) return "Phase 3";
+  if (r.includes("2")) return "Phase 2";
+  if (r.includes("1")) return "Phase 1";
+  return "Other";
+}
+
+interface ParsedTrial { id: string; phase: string; status: string; active: boolean; }
+
+function parseTrialsFromSources(sources: ReportSource[]): ParsedTrial[] {
+  return sources
+    .filter((s) => s.type === "clinicaltrials" && s.snippet)
+    .map((s) => {
+      const parts = s.snippet!.split("·").map((p) => p.trim());
+      const rawPhase = parts[0] ?? "";
+      const rawStatus = parts[1] ?? "";
+      return {
+        id: s.identifier,
+        phase: prettyPhase(rawPhase),
+        status: prettyStatus(rawStatus),
+        active: ACTIVE_RAW.has(rawStatus),
+      };
+    });
+}
+
+const FALLBACK_COLORS = [
+  "hsl(220 70% 50%)", "hsl(160 60% 45%)", "hsl(30 80% 55%)", "hsl(280 65% 60%)",
+  "hsl(340 75% 55%)", "hsl(190 70% 50%)", "hsl(50 85% 55%)", "hsl(0 0% 50%)",
+];
+
+function VisualsView({ sources }: { sources: ReportSource[] }) {
+  const trials = parseTrialsFromSources(sources);
+
+  if (trials.length === 0) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <p className="text-sm text-muted-foreground">No clinical trials available to visualize yet.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const activeTrials = trials.filter((t) => t.active);
+  const phaseCounts = PHASE_BUCKETS.map((p) => ({
+    phase: p,
+    total: trials.filter((t) => t.phase === p).length,
+    active: trials.filter((t) => t.phase === p && t.active).length,
+  })).filter((d) => d.total > 0);
+
+  const statusMap = new Map<string, number>();
+  trials.forEach((t) => statusMap.set(t.status, (statusMap.get(t.status) ?? 0) + 1));
+  const statusData = Array.from(statusMap.entries())
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+
+  const tooltipStyle = {
+    background: "hsl(var(--background))",
+    border: "1px solid hsl(var(--border))",
+    borderRadius: 8,
+    fontSize: 12,
+  } as const;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Total trials</div><div className="text-2xl font-bold mt-1">{trials.length}</div></CardContent></Card>
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Active trials</div><div className="text-2xl font-bold mt-1 text-success">{activeTrials.length}</div></CardContent></Card>
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Distinct phases</div><div className="text-2xl font-bold mt-1">{phaseCounts.length}</div></CardContent></Card>
+        <Card><CardContent className="pt-6"><div className="text-xs uppercase tracking-wider text-muted-foreground">Distinct statuses</div><div className="text-2xl font-bold mt-1">{statusData.length}</div></CardContent></Card>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <BarChart3 className="h-4 w-4 text-primary" />
+            Trials by phase (active vs. all)
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={phaseCounts} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="phase" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <RTooltip contentStyle={tooltipStyle} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="total" name="All trials" fill="hsl(220 70% 75%)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="active" name="Active" fill="hsl(220 70% 45%)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Activity className="h-4 w-4 text-success" />
+              Status breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="h-[260px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={statusData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={2}>
+                    {statusData.map((entry, i) => (
+                      <Cell key={entry.name} fill={FALLBACK_COLORS[i % FALLBACK_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <RTooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Active share by phase</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <ul className="space-y-2 text-sm">
+              {phaseCounts.map((p) => {
+                const pct = (p.active / Math.max(1, p.total)) * 100;
+                return (
+                  <li key={p.phase} className="border rounded-md p-2.5 bg-card">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">{p.phase}</span>
+                      <span className="font-mono text-xs text-muted-foreground">{p.active}/{p.total} active</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div className="h-full bg-success" style={{ width: `${pct}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 export function ReportView({
   report,
   sources,
@@ -583,10 +751,15 @@ export function ReportView({
     <Tabs defaultValue="synopsis" className="w-full">
       <TabsList className="flex-wrap h-auto print:hidden">
         <TabsTrigger value="synopsis">Synopsis</TabsTrigger>
+        <TabsTrigger value="visuals">Visuals</TabsTrigger>
         <TabsTrigger value="clinical">Clinical</TabsTrigger>
         <TabsTrigger value="preclinical">Preclinical</TabsTrigger>
         <TabsTrigger value="funding">Funding & Players</TabsTrigger>
       </TabsList>
+
+      <TabsContent value="visuals" className="mt-4">
+        <VisualsView sources={sources} />
+      </TabsContent>
 
       <TabsContent value="synopsis" className="mt-4">
         <SynopsisView
