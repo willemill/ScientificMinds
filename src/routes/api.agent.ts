@@ -785,6 +785,57 @@ export const Route = createFileRoute("/api/agent")({
               send({ type: "step", id: "funding", status: "done", label: `Mapped ${funding.companies?.length ?? 0} companies, ${funding.investors?.length ?? 0} investors` });
               send({ type: "funding", funding });
 
+              // ----- SYNOPSIS (executive overview) -----
+              send({ type: "step", id: "synopsis", status: "running", label: "Drafting executive synopsis…" });
+              let synopsis: any = {
+                target_biology: "", preclinical_landscape: "", animal_models: "",
+                clinical_history: "", failure_patterns: "", white_space: "",
+              };
+              try {
+                const synResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                  method: "POST",
+                  headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    model: "google/gemini-2.5-flash",
+                    messages: [
+                      { role: "system", content: "You are a senior translational scientist writing the executive synopsis at the front of a drug-target intelligence report. Use ONLY the provided sources. Cite EVERY factual claim inline using [n] (the source numbers). Be specific (mention drugs, compound classes, receptor subtypes, biomarkers, KO mouse phenotypes, trial NCT IDs, adverse events). Each section should be 3-6 dense sentences in plain language. Do not invent data — if a section is thin in the sources, say so explicitly." },
+                      { role: "user", content: `Drug target: ${target}\n\nSources:\n${allContext}\n\nProduce a six-section synopsis answering:\n1. Target Biology Summary — what the target does, its role in signaling, known receptor subtypes / isoforms / paralogs.\n2. Preclinical Landscape — compound classes tested, binding affinities/selectivity, early toxicity signals.\n3. Animal Model Outcomes — which approaches worked in mouse/disease models and what failed (be concrete about phenotypes & strains).\n4. Clinical Trial History — Phase I/II/III trials touching this pathway, outcomes, adverse events. Reference NCT IDs where possible.\n5. Failure Pattern Analysis — why past programs were discontinued (toxicity, selectivity, translation, biomarker).\n6. White Space Map — indications, populations, modalities or delivery mechanisms not yet explored.` },
+                    ],
+                    tools: [{
+                      type: "function",
+                      function: {
+                        name: "submit_synopsis",
+                        description: "Submit the six-section executive synopsis.",
+                        parameters: {
+                          type: "object",
+                          properties: {
+                            target_biology: { type: "string" },
+                            preclinical_landscape: { type: "string" },
+                            animal_models: { type: "string" },
+                            clinical_history: { type: "string" },
+                            failure_patterns: { type: "string" },
+                            white_space: { type: "string" },
+                          },
+                          required: ["target_biology", "preclinical_landscape", "animal_models", "clinical_history", "failure_patterns", "white_space"],
+                        },
+                      },
+                    }],
+                    tool_choice: { type: "function", function: { name: "submit_synopsis" } },
+                  }),
+                });
+                if (synResp.ok) {
+                  const sJson = await synResp.json() as any;
+                  const sCall = sJson.choices?.[0]?.message?.tool_calls?.[0];
+                  if (sCall?.function?.arguments) synopsis = JSON.parse(sCall.function.arguments);
+                } else {
+                  console.error("Synopsis extraction failed", synResp.status);
+                }
+              } catch (e) {
+                console.error("Synopsis extraction error", e);
+              }
+              send({ type: "step", id: "synopsis", status: "done", label: "Synopsis ready" });
+              send({ type: "synopsis", synopsis });
+
               // Save query
               const { data: saved, error: saveErr } = await supabase
                 .from("queries")
@@ -797,6 +848,7 @@ export const Route = createFileRoute("/api/agent")({
                   narrative,
                   funding: funding as any,
                   preclinical: preclinical as any,
+                  synopsis: synopsis as any,
                 })
                 .select()
                 .single();
