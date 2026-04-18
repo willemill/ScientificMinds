@@ -98,6 +98,7 @@ export type Database = {
           funding: Json | null
           id: string
           narrative: string | null
+          preclinical: Json | null
           query_text: string
           report: Json | null
           sources: Json | null
@@ -110,6 +111,7 @@ export type Database = {
           funding?: Json | null
           id?: string
           narrative?: string | null
+          preclinical?: Json | null
           query_text: string
           report?: Json | null
           sources?: Json | null
@@ -122,6 +124,7 @@ export type Database = {
           funding?: Json | null
           id?: string
           narrative?: string | null
+          preclinical?: Json | null
           query_text?: string
           report?: Json | null
           sources?: Json | null
