@@ -1,46 +1,64 @@
 
-# Clinical Trials Intelligence Agent
+## AI Assistant Tab — Per-Report Scientific Chatbot
 
-A web app where researchers query a drug target and an AI agent returns a plain-language synthesis of clinical trial successes, failures, reasoning, pitfalls, and sources.
+A new **Assistant** tab at the end of the tab stack. Each report gets its own conversation, scoped to that target's collected data, and deleted automatically when the report is deleted.
 
-## Auth & Accounts
-- Email/password login via Lovable Cloud auth
-- Each user has their own private query history and saved reports
-- `profiles` table for display name; `queries` table for saved sessions
+### Scope guardrails (system prompt)
+The bot will only discuss:
+- The specific drug target in the report
+- Scientific directions and mechanism hypotheses
+- Preclinical models and assay design
+- Translational strategy and trial pipeline planning (Phase 1 design, biomarkers, endpoints)
 
-## Mock Proprietary Database
-Seed a `proprietary_trials` table with ~30–50 realistic-looking enriched trial records (trial ID, target, mechanism notes, internal failure analysis, biomarker context, off-target effects, internal commentary). The agent treats this as a privileged data source.
+It will politely refuse off-topic requests, other targets, general chat, and individual medical advice.
 
-## Real Data Sources
-- **ClinicalTrials.gov API** (free, no key) — pull trials matching the target, including status, phase, conditions, outcomes
-- **PubMed E-utilities** (free, no key) — pull recent abstracts on the target
-- Both queried server-side from a TanStack `createServerFn`
+### Architecture
 
-## Agent Pipeline (server function, streaming)
-1. Parse user query → extract drug target
-2. Query ClinicalTrials.gov + PubMed + proprietary DB in parallel
-3. Stream agent steps to UI via SSE: "Searching ClinicalTrials.gov…", "Found 23 trials…", "Querying proprietary database…", "Analyzing outcomes…", "Synthesizing report…"
-4. Lovable AI (Gemini) produces a structured JSON report via tool calling: `{ successes, failures, reasoning, pitfalls, sources[] }`
-5. Stream the final narrative summary token-by-token
+```text
+[Assistant tab UI] --POST /api/chat--> [Server route]
+                                         |
+                                         |-- verify JWT, load query row (user-owned)
+                                         |-- load prior chat_messages for queryId
+                                         |-- build system prompt (target + synopsis +
+                                         |   preclinical + funding + top sources)
+                                         |-- stream Lovable AI Gateway (Gemini)
+                                         |-- persist user msg + assistant msg
+                                         v
+                                    [chat_messages table]
+                                    FK queries(id) ON DELETE CASCADE
+```
 
-## UI
+### Database (migration)
+- `chat_messages`: `id`, `query_id` (FK → queries, **ON DELETE CASCADE**), `user_id`, `role` ('user'|'assistant'), `content`, `created_at`
+- RLS: users can select/insert/delete their own rows
+- Cascade ensures conversation is wiped when report is deleted (already wired in `report.$id.tsx` delete handler)
 
-**Main query page (`/`)** — protected
-- Centered search bar: "Enter a drug target (e.g., KRAS G12C, BTK, PD-L1)"
-- Below: live agent activity feed (steps appear as they happen, with spinners/checkmarks)
-- Once complete: report area with **toggle** between two views:
-  - **Structured**: collapsible cards for Successes, Failures, Reasoning, Pitfalls, each with inline numbered citations
-  - **Narrative**: flowing prose with side panel listing every source (clickable links to ClinicalTrials.gov / PubMed / proprietary record)
-- "Save report" and "New query" actions
+### Backend — `src/routes/api.chat.ts`
+- POST, JWT auth via existing Supabase middleware pattern
+- Loads query, verifies ownership, builds compact context from `synopsis` + `narrative` excerpt + top citations + `preclinical` + `funding`
+- Streams via Lovable AI Gateway (`google/gemini-3-flash-preview`) using same SSE pattern as `api.agent.ts`
+- Handles 429 / 402 with toast-friendly errors
 
-**Sidebar** — query history list, click to reload any past report
+### Frontend — `ChatView` in `ReportView.tsx`
+- New tab at the end with `MessageCircle` icon
+- Loads prior messages on mount via supabase client
+- Markdown bubbles (react-markdown already installed), streaming token-by-token
+- Suggested starter prompts: *"What's the most promising preclinical direction?"*, *"Outline a Phase 1 trial"*, *"What biomarkers should we track?"*
+- On `/` (unsaved live report): show "Save the report to start a conversation" until `savedId` exists
+- On `/report/$id`: fully active
 
-**Auth pages** — `/login`, `/signup`
+### Wiring
+- `ReportView` gains optional `queryId` prop
+- `index.tsx` passes `savedId`; `report.$id.tsx` passes route `id`
 
-## Design
-Clean clinical/research aesthetic — white background, deep blue primary, generous whitespace, monospace accents for trial IDs, subtle card shadows. Markdown rendering for the narrative view.
+### Paywall question
+You asked whether the chatbot should sit behind an additional paywall on top of the base subscription. I recommend **build it now, gate it later**:
+- Ships value to all subscribers immediately
+- Avoids adding Stripe/Paddle entitlement plumbing in this turn (significant scope)
+- A `has_chat_access` check is a small follow-up once subscription tiers exist — the UI can show a locked state with an upgrade CTA without touching the backend
 
-## Out of scope (for now)
-- Real proprietary DB integration (mock data only — swap-in ready)
-- PDF export of reports
-- Multi-user/team sharing
+If you'd prefer to gate it from day one, say so and I'll add a feature-flag check now (returns `403` from `/api/chat` and a locked-tab UI) so the wiring is ready when payments are added.
+
+### Out of scope this turn
+- Actual subscription/payment provider (Stripe/Paddle)
+- Conversation export, multi-conversation per report, sharing
