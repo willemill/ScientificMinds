@@ -2,7 +2,8 @@ import ReactMarkdown from "react-markdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles, Printer, Activity, Mouse, Stethoscope, AlertOctagon, Compass } from "lucide-react";
 
 export type ReportSourceType =
   | "clinicaltrials"
