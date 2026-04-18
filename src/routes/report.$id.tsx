@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/context/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/AppSidebar";
-import { ReportView, type ReportData, type ReportSource, type FundingData, type PreclinicalData } from "@/components/ReportView";
+import { ReportView, type ReportData, type ReportSource, type FundingData, type PreclinicalData, type SynopsisData } from "@/components/ReportView";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -24,6 +24,7 @@ function ReportPage() {
     narrative: string;
     funding: FundingData | null;
     preclinical: PreclinicalData | null;
+    synopsis: SynopsisData | null;
   } | null>(null);
 
   useEffect(() => {
@@ -36,7 +37,7 @@ function ReportPage() {
       setLoading(true);
       const { data: row, error } = await supabase
         .from("queries")
-        .select("target, report, sources, narrative, funding, preclinical")
+        .select("target, report, sources, narrative, funding, preclinical, synopsis")
         .eq("id", id)
         .single();
       if (error || !row) {
@@ -51,6 +52,7 @@ function ReportPage() {
         narrative: row.narrative ?? "",
         funding: (row.funding as unknown as FundingData) ?? null,
         preclinical: (row.preclinical as unknown as PreclinicalData) ?? null,
+        synopsis: (row.synopsis as unknown as SynopsisData) ?? null,
       });
       setLoading(false);
     })();
@@ -87,7 +89,7 @@ function ReportPage() {
               <Trash2 className="h-4 w-4" /> Delete
             </Button>
           </div>
-          <ReportView report={data.report} sources={data.sources} narrative={data.narrative} funding={data.funding} preclinical={data.preclinical} />
+          <ReportView report={data.report} sources={data.sources} narrative={data.narrative} funding={data.funding} preclinical={data.preclinical} synopsis={data.synopsis} target={data.target} />
         </div>
       </main>
     </div>

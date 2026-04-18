@@ -239,7 +239,7 @@ function HomePage() {
                   </Button>
                 )}
               </div>
-              <ReportView report={report} sources={sources} narrative={narrative} funding={funding} preclinical={preclinical} synopsis={synopsis} target={target} />ipt
+              <ReportView report={report} sources={sources} narrative={narrative} funding={funding} preclinical={preclinical} synopsis={synopsis} target={target} />
             </div>
           )}
         </div>
