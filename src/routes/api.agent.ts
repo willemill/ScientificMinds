@@ -349,6 +349,93 @@ export const Route = createFileRoute("/api/agent")({
 
               send({ type: "step", id: "narrate", status: "done", label: "Narrative ready" });
 
+              // Funding & players extraction
+              send({ type: "step", id: "funding", status: "running", label: "Mapping companies & investors…" });
+
+              let funding: any = { companies: [], investors: [], summary: "" };
+              try {
+                const fundingResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${LOVABLE_API_KEY}`,
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({
+                    model: "google/gemini-2.5-flash",
+                    messages: [
+                      {
+                        role: "system",
+                        content: "You map the commercial landscape of a drug target. From the provided sources, identify pharma/biotech companies sponsoring or developing assets and venture/private investors backing them. Use ONLY information present or strongly implied by the sources; do not fabricate dollar amounts. If a funding figure is not present in the sources, leave it unset and explain in the note. Cite source numbers for every entity.",
+                      },
+                      {
+                        role: "user",
+                        content: `Drug target: ${target}\n\nSources:\n${sourceContext}\n\nExtract the companies and investors active around this target. For each company include role (sponsor/developer/partner), an estimated number of trials referenced, any known funding signal, and citations. For each investor include stage (seed/Series A-D/Growth/PE/Public/Grant), the companies they back from this list, and citations. End with a 1-2 sentence summary of the commercial landscape.`,
+                      },
+                    ],
+                    tools: [{
+                      type: "function",
+                      function: {
+                        name: "submit_funding",
+                        description: "Submit the companies and investor breakdown for this drug target.",
+                        parameters: {
+                          type: "object",
+                          properties: {
+                            companies: {
+                              type: "array",
+                              items: {
+                                type: "object",
+                                properties: {
+                                  name: { type: "string" },
+                                  role: { type: "string", description: "sponsor, developer, partner, acquirer, etc." },
+                                  trial_count: { type: "number" },
+                                  funding_usd_millions: { type: "number", description: "Total disclosed funding in USD millions if known from sources; omit if unknown." },
+                                  note: { type: "string" },
+                                  citations: { type: "array", items: { type: "number" } },
+                                },
+                                required: ["name", "role", "citations"],
+                              },
+                            },
+                            investors: {
+                              type: "array",
+                              items: {
+                                type: "object",
+                                properties: {
+                                  name: { type: "string" },
+                                  stage: { type: "string" },
+                                  backed_companies: { type: "array", items: { type: "string" } },
+                                  amount_usd_millions: { type: "number" },
+                                  note: { type: "string" },
+                                  citations: { type: "array", items: { type: "number" } },
+                                },
+                                required: ["name", "stage", "citations"],
+                              },
+                            },
+                            summary: { type: "string" },
+                          },
+                          required: ["companies", "investors", "summary"],
+                        },
+                      },
+                    }],
+                    tool_choice: { type: "function", function: { name: "submit_funding" } },
+                  }),
+                });
+
+                if (fundingResp.ok) {
+                  const fJson = await fundingResp.json() as any;
+                  const fCall = fJson.choices?.[0]?.message?.tool_calls?.[0];
+                  if (fCall?.function?.arguments) {
+                    funding = JSON.parse(fCall.function.arguments);
+                  }
+                } else {
+                  console.error("Funding extraction failed", fundingResp.status);
+                }
+              } catch (e) {
+                console.error("Funding extraction error", e);
+              }
+
+              send({ type: "step", id: "funding", status: "done", label: `Mapped ${funding.companies?.length ?? 0} companies, ${funding.investors?.length ?? 0} investors` });
+              send({ type: "funding", funding });
+
               // Save query
               const { data: saved, error: saveErr } = await supabase
                 .from("queries")
@@ -359,6 +446,7 @@ export const Route = createFileRoute("/api/agent")({
                   report: report as any,
                   sources: sources as any,
                   narrative,
+                  funding: funding as any,
                 })
                 .select()
                 .single();
