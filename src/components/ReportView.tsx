@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles, Printer, Activity, Mouse, Stethoscope, AlertOctagon, Compass, BarChart3 } from "lucide-react";
+import { ExternalLink, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Lock, Building2, Banknote, TrendingUp, Beaker, Dna, Microscope, FlaskConical, Sparkles, Printer, Activity, Mouse, Stethoscope, AlertOctagon, Compass, BarChart3, MessageCircle } from "lucide-react";
+import { ChatView } from "@/components/ChatView";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis, Legend } from "recharts";
 
 export type ReportSourceType =
@@ -738,6 +739,7 @@ export function ReportView({
   preclinical,
   synopsis,
   target,
+  queryId,
 }: {
   report: ReportData;
   sources: ReportSource[];
@@ -746,6 +748,7 @@ export function ReportView({
   preclinical?: PreclinicalData | null;
   synopsis?: SynopsisData | null;
   target: string;
+  queryId?: string | null;
 }) {
   return (
     <Tabs defaultValue="synopsis" className="w-full">
@@ -755,6 +758,7 @@ export function ReportView({
         <TabsTrigger value="clinical">Clinical</TabsTrigger>
         <TabsTrigger value="preclinical">Preclinical</TabsTrigger>
         <TabsTrigger value="funding">Funding & Players</TabsTrigger>
+        <TabsTrigger value="assistant" className="gap-1.5"><MessageCircle className="h-3.5 w-3.5" />Assistant</TabsTrigger>
       </TabsList>
 
       <TabsContent value="visuals" className="mt-4">
@@ -802,6 +806,10 @@ export function ReportView({
 
       <TabsContent value="funding" className="mt-4">
         <FundingView funding={funding ?? { companies: [], investors: [], summary: "" }} sources={sources} />
+      </TabsContent>
+
+      <TabsContent value="assistant" className="mt-4">
+        <ChatView queryId={queryId ?? null} target={target} />
       </TabsContent>
     </Tabs>
   );

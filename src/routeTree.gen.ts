@@ -13,6 +13,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ReportIdRouteImport } from './routes/report.$id'
+import { Route as ApiChatRouteImport } from './routes/api.chat'
 import { Route as ApiAgentRouteImport } from './routes/api.agent'
 
 const SignupRoute = SignupRouteImport.update({
@@ -35,6 +36,11 @@ const ReportIdRoute = ReportIdRouteImport.update({
   path: '/report/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAgentRoute = ApiAgentRouteImport.update({
   id: '/api/agent',
   path: '/api/agent',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/api/agent': typeof ApiAgentRoute
+  '/api/chat': typeof ApiChatRoute
   '/report/$id': typeof ReportIdRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/api/agent': typeof ApiAgentRoute
+  '/api/chat': typeof ApiChatRoute
   '/report/$id': typeof ReportIdRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,28 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/api/agent': typeof ApiAgentRoute
+  '/api/chat': typeof ApiChatRoute
   '/report/$id': typeof ReportIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/signup' | '/api/agent' | '/report/$id'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/signup'
+    | '/api/agent'
+    | '/api/chat'
+    | '/report/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/signup' | '/api/agent' | '/report/$id'
-  id: '__root__' | '/' | '/login' | '/signup' | '/api/agent' | '/report/$id'
+  to: '/' | '/login' | '/signup' | '/api/agent' | '/api/chat' | '/report/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/signup'
+    | '/api/agent'
+    | '/api/chat'
+    | '/report/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,6 +98,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
   ApiAgentRoute: typeof ApiAgentRoute
+  ApiChatRoute: typeof ApiChatRoute
   ReportIdRoute: typeof ReportIdRoute
 }
 
@@ -109,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/agent': {
       id: '/api/agent'
       path: '/api/agent'
@@ -124,6 +154,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
   ApiAgentRoute: ApiAgentRoute,
+  ApiChatRoute: ApiChatRoute,
   ReportIdRoute: ReportIdRoute,
 }
 export const routeTree = rootRouteImport
