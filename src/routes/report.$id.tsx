@@ -4,6 +4,7 @@ import { useAuth } from "@/context/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/AppSidebar";
 import { ReportView, type ReportData, type ReportSource, type FundingData, type PreclinicalData, type SynopsisData } from "@/components/ReportView";
+import { WatchToggle } from "@/components/WatchToggle";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -85,9 +86,12 @@ function ReportPage() {
               <h1 className="text-3xl font-bold tracking-tight mt-1">{data.target}</h1>
               <p className="text-xs text-muted-foreground mt-1">{data.sources.length} sources</p>
             </div>
-            <Button variant="outline" size="sm" onClick={remove} className="gap-2">
-              <Trash2 className="h-4 w-4" /> Delete
-            </Button>
+            <div className="flex items-center gap-2">
+              <WatchToggle target={data.target} queryId={id} />
+              <Button variant="outline" size="sm" onClick={remove} className="gap-2">
+                <Trash2 className="h-4 w-4" /> Delete
+              </Button>
+            </div>
           </div>
           <ReportView report={data.report} sources={data.sources} narrative={data.narrative} funding={data.funding} preclinical={data.preclinical} synopsis={data.synopsis} target={data.target} queryId={id} />
         </div>
