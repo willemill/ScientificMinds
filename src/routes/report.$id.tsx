@@ -89,7 +89,7 @@ function ReportPage() {
               <Trash2 className="h-4 w-4" /> Delete
             </Button>
           </div>
-          <ReportView report={data.report} sources={data.sources} narrative={data.narrative} funding={data.funding} preclinical={data.preclinical} synopsis={data.synopsis} target={data.target} />
+          <ReportView report={data.report} sources={data.sources} narrative={data.narrative} funding={data.funding} preclinical={data.preclinical} synopsis={data.synopsis} target={data.target} queryId={id} />
         </div>
       </main>
     </div>
