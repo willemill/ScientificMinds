@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/context/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/AppSidebar";
-import { ReportView, type ReportData, type ReportSource } from "@/components/ReportView";
+import { ReportView, type ReportData, type ReportSource, type FundingData } from "@/components/ReportView";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ function ReportPage() {
     report: ReportData;
     sources: ReportSource[];
     narrative: string;
+    funding: FundingData | null;
   } | null>(null);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ function ReportPage() {
       setLoading(true);
       const { data: row, error } = await supabase
         .from("queries")
-        .select("target, report, sources, narrative")
+        .select("target, report, sources, narrative, funding")
         .eq("id", id)
         .single();
       if (error || !row) {
@@ -47,6 +48,7 @@ function ReportPage() {
         report: (row.report as unknown as ReportData) ?? { successes: [], failures: [], reasoning: [], pitfalls: [] },
         sources: (row.sources as unknown as ReportSource[]) ?? [],
         narrative: row.narrative ?? "",
+        funding: (row.funding as unknown as FundingData) ?? null,
       });
       setLoading(false);
     })();
@@ -83,7 +85,7 @@ function ReportPage() {
               <Trash2 className="h-4 w-4" /> Delete
             </Button>
           </div>
-          <ReportView report={data.report} sources={data.sources} narrative={data.narrative} />
+          <ReportView report={data.report} sources={data.sources} narrative={data.narrative} funding={data.funding} />
         </div>
       </main>
     </div>
