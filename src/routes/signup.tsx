@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FlaskConical } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/signup")({
@@ -45,7 +45,7 @@ function SignupPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto h-12 w-12 grid place-items-center rounded-xl bg-primary/10 text-primary mb-2">
-            <FlaskConical className="h-6 w-6" />
+            <Logo size={28} />
           </div>
           <CardTitle className="text-2xl">Create your account</CardTitle>
           <CardDescription>Start synthesizing clinical trial intelligence</CardDescription>
