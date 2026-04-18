@@ -31,7 +31,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Trialith — Clinical Trial Intelligence Agent" },
+      { title: "Clinical Minds — Clinical Trial Intelligence Agent" },
       { name: "description", content: "AI-powered synthesis of clinical trial successes, failures, and pitfalls for any drug target." },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
