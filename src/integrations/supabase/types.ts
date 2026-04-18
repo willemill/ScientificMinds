@@ -102,6 +102,7 @@ export type Database = {
           query_text: string
           report: Json | null
           sources: Json | null
+          synopsis: Json | null
           target: string
           updated_at: string
           user_id: string
@@ -115,6 +116,7 @@ export type Database = {
           query_text: string
           report?: Json | null
           sources?: Json | null
+          synopsis?: Json | null
           target: string
           updated_at?: string
           user_id: string
@@ -128,6 +130,7 @@ export type Database = {
           query_text?: string
           report?: Json | null
           sources?: Json | null
+          synopsis?: Json | null
           target?: string
           updated_at?: string
           user_id?: string
