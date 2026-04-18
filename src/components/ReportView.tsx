@@ -64,6 +64,15 @@ export interface ReportData {
   pitfalls: { point: string; citations: number[] }[];
 }
 
+export interface SynopsisData {
+  target_biology: string;
+  preclinical_landscape: string;
+  animal_models: string;
+  clinical_history: string;
+  failure_patterns: string;
+  white_space: string;
+}
+
 export interface FundingCompany {
   name: string;
   role: string;
